@@ -1,0 +1,40 @@
+{
+  "name": "trustedpayer-dispute-engine",
+  "private": true,
+  "version": "1.0.0",
+  "description": "TrustedPayer Dispute Resolution Engine — full-stack platform rebuild of the v220 single-file engine",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "build": "pnpm -r --filter \"./packages/**\" build && pnpm -r --filter \"./apps/**\" build",
+    "dev": "pnpm --parallel --filter \"./apps/server\" --filter \"./apps/web\" dev",
+    "dev:server": "pnpm --filter @trustedpayer/server dev",
+    "dev:web": "pnpm --filter @trustedpayer/web dev",
+    "db:generate": "pnpm --filter @trustedpayer/server db:generate",
+    "db:migrate": "pnpm --filter @trustedpayer/server db:migrate",
+    "db:deploy": "pnpm --filter @trustedpayer/server db:deploy",
+    "db:push": "pnpm --filter @trustedpayer/server db:push",
+    "db:seed": "pnpm --filter @trustedpayer/server db:seed",
+    "db:reset": "pnpm --filter @trustedpayer/server db:reset",
+    "test": "pnpm --filter @trustedpayer/shared test && pnpm --filter @trustedpayer/server test",
+    "test:unit": "pnpm --filter @trustedpayer/shared test",
+    "test:api": "pnpm --filter @trustedpayer/server test",
+    "test:e2e": "playwright test",
+    "test:e2e:api": "playwright test --project=api",
+    "test:e2e:ui": "playwright test --project=chromium",
+    "test:coverage": "pnpm --filter @trustedpayer/shared test:coverage && pnpm --filter @trustedpayer/server test:coverage",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "start": "pnpm --filter @trustedpayer/server start"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.5",
+    "dotenv": "^16.4.7",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

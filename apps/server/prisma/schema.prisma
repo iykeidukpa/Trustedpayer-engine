@@ -1,0 +1,744 @@
+// TrustedPayer Dispute Resolution Engine — persistence model.
+//
+// Status/role/type columns are stored as text rather than Postgres enums on purpose: the state
+// machines live in `packages/shared` as declarative transition tables and are enforced there, so
+// duplicating them as DB enums would create two sources of truth (see docs/MIGRATION_NOTES.md).
+// Money is whole NGN (the engine never deals in kobo), stored as Int.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+// ── Identity ─────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("buyer") // buyer | seller | admin | superadmin | integrator
+  sandbox      Boolean  @default(false)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  wallet             WalletAccount?
+  buyerTransactions  Transaction[]  @relation("TxBuyer")
+  sellerTransactions Transaction[]  @relation("TxSeller")
+  buyerDisputes      Dispute[]      @relation("DisputeBuyer")
+  sellerDisputes     Dispute[]      @relation("DisputeSeller")
+  messages           Message[]
+  refreshTokens      RefreshToken[]
+  notifications      Notification[]
+  auditEvents        AuditEvent[]
+  apiKeys            ApiKey[]
+  liens              Lien[]
+  uploads            FileObject[]
+  configUpdates      Config[]
+  issuedResolutions  AdminResolution[]
+  evidenceUploads    EvidenceFile[]
+
+  @@index([role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  userAgent String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ── Commerce ─────────────────────────────────────────────────────────────────
+
+model Transaction {
+  id          String   @id @default(uuid())
+  reference   String   @unique
+  amountNgn   Int
+  description String?
+  status      String   @default("escrow_held") // escrow_held | released | refunded | disputed
+  buyerId     String
+  sellerId    String
+  sandbox     Boolean  @default(false)
+  /// Free-form integrator payload echoed back on webhooks.
+  meta        Json     @default("{}")
+  apiKeyId    String?
+  createdAt   DateTime @default(now())
+
+  buyer    User      @relation("TxBuyer", fields: [buyerId], references: [id])
+  seller   User      @relation("TxSeller", fields: [sellerId], references: [id])
+  apiKey   ApiKey?   @relation(fields: [apiKeyId], references: [id])
+  disputes Dispute[]
+
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([sandbox])
+  @@map("transactions")
+}
+
+// ── Dispute core ─────────────────────────────────────────────────────────────
+
+model Dispute {
+  id            String  @id @default(uuid())
+  ref           String  @unique
+  transactionId String
+  buyerId       String
+  sellerId      String
+  amountNgn     Int
+  status        String  @default("active") // active|pending|accepted|resolved|closed|rejected
+  tier          Int     @default(1)
+  reason        String
+  description   String
+  preferredResolution String?
+  escalationReason    String?
+  escalationNotes     String?
+
+  tierExpiry           DateTime?
+  isFrozen             Boolean   @default(false)
+  settlementStatus     String    @default("PENDING") // PENDING|FROZEN|SETTLED|VOIDED
+  fulfillmentFlowStatus String?  // LOCKED_PENDING_ARBITRATION|AWAITING_ADMIN_DEFAULT_PENALTY|...
+
+  /// Optimistic concurrency token — every mutation bumps it (If-Match).
+  version   Int      @default(1)
+  /// Monotonic realtime sequence so clients can drop out-of-order frames.
+  seq       Int      @default(0)
+  sandbox   Boolean  @default(false)
+  apiKeyId  String?
+
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  resolvedAt DateTime?
+  closedAt   DateTime?
+  archivedAt DateTime?
+
+  transaction      Transaction       @relation(fields: [transactionId], references: [id])
+  buyer            User              @relation("DisputeBuyer", fields: [buyerId], references: [id])
+  seller           User              @relation("DisputeSeller", fields: [sellerId], references: [id])
+  apiKey           ApiKey?           @relation(fields: [apiKeyId], references: [id])
+  messages         Message[]
+  proposals        Proposal[]
+  acceptances      Acceptance[]
+  adminResolutions AdminResolution[]
+  conditions       Condition[]
+  evidenceFiles    EvidenceFile[]
+  arbitration      Arbitration?
+  returnTrack      ReturnTrack?
+  liens            Lien[]
+  settlement       Settlement?
+  auditEvents      AuditEvent[]
+  ledgerEntries    LedgerEntry[]
+  notifications    Notification[]
+  jobs             Job[]
+  files            FileObject[]
+
+  @@index([status, tier])
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([sandbox])
+  @@index([tierExpiry])
+  @@map("disputes")
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  disputeId  String
+  senderRole String // buyer | seller | admin | system
+  senderId   String?
+  /// Null for pure attachment messages — every renderer and notification handles this.
+  text       String?
+  isSystem   Boolean  @default(false)
+  /// System messages that mark a state transition, rendered as full-width nodal cards.
+  isNodal    Boolean  @default(false)
+  isFile     Boolean  @default(false)
+  fileNote   String?
+  createdAt  DateTime @default(now())
+
+  dispute Dispute      @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  sender  User?        @relation(fields: [senderId], references: [id])
+  files   FileObject[]
+
+  @@index([disputeId, createdAt])
+  @@map("messages")
+}
+
+model FileObject {
+  id          String   @id @default(uuid())
+  disputeId   String?
+  messageId   String?
+  proofId     String?
+  uploaderId  String?
+  kind        String   @default("attachment") // attachment|evidence|proof|ruling|dossier
+  fileName    String
+  mimeType    String
+  size        Int
+  sha256      String
+  storagePath String
+  scanStatus  String   @default("skipped") // skipped|pending|clean|infected
+  createdAt   DateTime @default(now())
+
+  dispute      Dispute?       @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  message      Message?       @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  proof        ConditionProof? @relation(fields: [proofId], references: [id], onDelete: Cascade)
+  uploader     User?          @relation(fields: [uploaderId], references: [id])
+  evidenceFile EvidenceFile?
+  award        ArbitrationAward?
+
+  @@index([disputeId])
+  @@index([sha256])
+  @@map("file_objects")
+}
+
+// ── Negotiation ──────────────────────────────────────────────────────────────
+
+model Proposal {
+  id             String  @id @default(uuid())
+  disputeId      String
+  track          String // tier1 | work | proposed_changes
+  proposedByRole String // buyer | seller | admin
+  type           String
+  buyerAmount    Int
+  sellerAmount   Int
+  conditionText  String?
+  turnaroundHours Int?
+  notes          String?
+  status         String  @default("pending")
+  /// Work-track lifecycle (the v220 `activeRevision`); null on non-work proposals.
+  workStatus     String?
+  /// Consent SLA on a conditional counter-proposal; silence auto-accepts (v210).
+  consentDeadline DateTime?
+  respondDeadline DateTime?
+  workDeadline    DateTime?
+  acceptedByBuyer  Boolean @default(false)
+  acceptedBySeller Boolean @default(false)
+  declineReason   String?
+  declineCategory String?
+  supersedesId    String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  dispute    Dispute      @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  supersedes   Proposal?  @relation("ProposalChain", fields: [supersedesId], references: [id])
+  supersededBy Proposal[] @relation("ProposalChain")
+
+  @@index([disputeId, track, isActive])
+  @@map("proposals")
+}
+
+/// Acceptance registry. Kept separate per subject so accepting the admin resolution never blocks
+/// accepting a later counter-proposal (R8 — acceptance registry separation).
+model Acceptance {
+  id          String   @id @default(uuid())
+  disputeId   String
+  /// `proposal` or `admin_resolution`. Deliberately not a foreign key: one registry serves both
+  /// subject families so accepting one can never lock a party out of accepting the other.
+  subjectType String
+  subjectId   String
+  role        String // buyer | seller
+  auto        Boolean  @default(false)
+  acknowledged Boolean @default(false)
+  createdAt   DateTime @default(now())
+
+  dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectType, subjectId, role])
+  @@index([disputeId])
+  @@map("acceptances")
+}
+
+model AdminResolution {
+  id            String  @id @default(uuid())
+  disputeId     String
+  type          String
+  buyerAmount   Int
+  sellerAmount  Int
+  notes         String
+  conditionText String?
+  mode          String  @default("append") // append | amend | override
+  issuedById    String
+  /// Post-condition final adjudication: binding immediately, no acceptance window (R18).
+  immediate     Boolean @default(false)
+  active        Boolean @default(true)
+  acceptedByBuyer  Boolean   @default(false)
+  acceptedBySeller Boolean   @default(false)
+  responseDeadline DateTime?
+  issuedAt      DateTime @default(now())
+
+  dispute        Dispute         @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  issuedBy       User            @relation(fields: [issuedById], references: [id])
+  feeAllocations FeeAllocation[]
+
+  @@index([disputeId, active])
+  @@map("admin_resolutions")
+}
+
+model FeeAllocation {
+  id                String @id @default(uuid())
+  adminResolutionId String
+  lienType          String
+  total             Int
+  buyerBears        Int    @default(0)
+  sellerBears       Int    @default(0)
+  capturedAsPenalty Int    @default(0)
+  refunded          Int    @default(0)
+
+  adminResolution AdminResolution @relation(fields: [adminResolutionId], references: [id], onDelete: Cascade)
+
+  @@index([adminResolutionId])
+  @@map("fee_allocations")
+}
+
+// ── Conditions (one unified table for T1 tracks, T2 admin conditions and T3 rulings) ──
+
+model Condition {
+  id             String    @id @default(uuid())
+  disputeId      String
+  arbitrationId  String?
+  ownerRole      String // buyer | seller
+  verifierRole   String    @default("admin") // buyer | seller | admin
+  task           String
+  hours          Int       @default(48)
+  deadline       DateTime?
+  status         String    @default("pending")
+  trackType      String? // RETURN_ITEM | DISPATCH_REPLACEMENT | SUBMIT_REVISION | RETURN | WORK
+  source         String    @default("admin_original")
+  isSupplemental Boolean   @default(false)
+  dependsOnId    String?
+  rejectionCount Int       @default(0)
+  carriedOver    Boolean   @default(false)
+  voidNote       String?
+  tier           Int       @default(2)
+  orderIndex     Int       @default(0)
+  /// Set when the prerequisite clears — the SLA clock starts here, not at issuance.
+  unlockedAt     DateTime?
+  verifiedAt     DateTime?
+  verifiedByRole String?
+  adminReviewDeadline DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  dispute     Dispute          @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  arbitration Arbitration?     @relation(fields: [arbitrationId], references: [id], onDelete: Cascade)
+  dependsOn   Condition?       @relation("ConditionChain", fields: [dependsOnId], references: [id])
+  dependents  Condition[]      @relation("ConditionChain")
+  proofs      ConditionProof[]
+
+  @@index([disputeId, status])
+  @@index([deadline])
+  @@map("conditions")
+}
+
+model ConditionProof {
+  id              String    @id @default(uuid())
+  conditionId     String
+  submittedByRole String
+  note            String?
+  rejectedAt      DateTime?
+  rejectionReason String?
+  createdAt       DateTime  @default(now())
+
+  condition Condition    @relation(fields: [conditionId], references: [id], onDelete: Cascade)
+  files     FileObject[]
+
+  @@index([conditionId])
+  @@map("condition_proofs")
+}
+
+// ── Return logistics ─────────────────────────────────────────────────────────
+
+model ReturnTrack {
+  id                   String    @id @default(uuid())
+  disputeId            String    @unique
+  status               String    @default("awaiting_buyer_dispatch")
+  courier              String?
+  trackingNumber       String?
+  dispatchedAt         DateTime?
+  sellerConfirmDeadline DateTime?
+  autoReleaseDeadline  DateTime?
+  rejectionCategory    String?
+  rejectionNotes       String?
+  attempts             Int       @default(0)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+
+  @@map("return_tracks")
+}
+
+// ── Tier 3 arbitration ───────────────────────────────────────────────────────
+
+model Arbitration {
+  id              String  @id @default(uuid())
+  disputeId       String  @unique
+  mode            String // internal | external
+  provider        String
+  providerName    String
+  filingFee       Int
+  paidByRole      String?
+  initiatedByRole String
+  depositPaid     Boolean @default(false)
+  status          String  @default("fee_pending")
+  agency          String?
+  agencyEmail     String?
+  extRef          String?
+  transmittedByRole String?
+  transmittedAt   DateTime?
+  /// Monotonic: once the vault unseals it can never re-seal (source defect #6).
+  unsealedAt      DateTime?
+  coolingOffDeadline DateTime?
+
+  // Evidence window (the responding party's SLA).
+  initiatorRole        String
+  respondingRole       String
+  windowOpenedAt       DateTime?
+  windowDeadline       DateTime?
+  windowExpired        Boolean   @default(false)
+  initiatorSubmittedAt DateTime?
+  respondingSubmittedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  dispute       Dispute               @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  award         ArbitrationAward?
+  comms         ArbitrationComm[]
+  supplementals SupplementalRequest[]
+  conditions    Condition[]
+  evidenceFiles EvidenceFile[]
+
+  @@index([status])
+  @@map("arbitrations")
+}
+
+model ArbitrationAward {
+  id                  String   @id @default(uuid())
+  arbitrationId       String   @unique
+  type                String // internal_ruling | external_ruling
+  buyerAmount         Int
+  sellerAmount        Int
+  rationale           String
+  feeBearerBuyer      Int      @default(0)
+  feeBearerSeller     Int      @default(0)
+  fallbackType        String   @default("none")
+  fallbackBuyerAmount Int?
+  fallbackSellerAmount Int?
+  defiancePenalty     Int      @default(0)
+  rulingFileId        String?  @unique
+  deliveredAt         DateTime @default(now())
+
+  arbitration Arbitration @relation(fields: [arbitrationId], references: [id], onDelete: Cascade)
+  rulingFile  FileObject? @relation(fields: [rulingFileId], references: [id])
+
+  @@map("arbitration_awards")
+}
+
+model ArbitrationComm {
+  id            String   @id @default(uuid())
+  arbitrationId String
+  direction     String // outbound | inbound
+  body          String
+  actorRole     String
+  createdAt     DateTime @default(now())
+
+  arbitration Arbitration @relation(fields: [arbitrationId], references: [id], onDelete: Cascade)
+
+  @@index([arbitrationId])
+  @@map("arbitration_comms")
+}
+
+model SupplementalRequest {
+  id            String   @id @default(uuid())
+  arbitrationId String
+  ref           String
+  targetRole    String // buyer | seller | both
+  prompt        String
+  slaHours      Int
+  deadline      DateTime
+  status        String   @default("awaiting")
+  respondedRoles String[] @default([])
+  createdAt     DateTime @default(now())
+
+  arbitration Arbitration @relation(fields: [arbitrationId], references: [id], onDelete: Cascade)
+
+  @@index([arbitrationId])
+  @@map("supplemental_requests")
+}
+
+model EvidenceFile {
+  id            String   @id @default(uuid())
+  disputeId     String
+  arbitrationId String?
+  uploaderRole  String
+  uploaderId    String?
+  category      String
+  ref           String
+  fileId        String   @unique
+  /// Platform-certified record, never party evidence (v218): excluded from every
+  /// evidence-completeness computation and scoped to its generator while sealed.
+  isDossier     Boolean  @default(false)
+  verified      Boolean  @default(false)
+  supplementalId String?
+  deletedAt     DateTime?
+  createdAt     DateTime @default(now())
+
+  dispute     Dispute      @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  arbitration Arbitration? @relation(fields: [arbitrationId], references: [id], onDelete: Cascade)
+  uploader    User?        @relation(fields: [uploaderId], references: [id])
+  file        FileObject   @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([disputeId, uploaderRole])
+  @@map("evidence_files")
+}
+
+// ── Money ────────────────────────────────────────────────────────────────────
+
+model WalletAccount {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  /// Total funds in the wallet, in NGN.
+  balance   Int      @default(0)
+  /// Portion of `balance` immobilised by escrow or liens; fees may only draw on the remainder.
+  locked    Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries LedgerEntry[]
+
+  @@map("wallet_accounts")
+}
+
+model LedgerEntry {
+  id        String   @id @default(uuid())
+  walletId  String
+  disputeId String?
+  type      String
+  direction String // credit | debit
+  amount    Int
+  memo      String
+  createdAt DateTime @default(now())
+
+  wallet  WalletAccount @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  dispute Dispute?      @relation(fields: [disputeId], references: [id], onDelete: SetNull)
+
+  @@index([walletId, createdAt])
+  @@map("ledger_entries")
+}
+
+model Lien {
+  id             String    @id @default(uuid())
+  disputeId      String
+  userId         String
+  role           String
+  type           String // tier2_fee | escalation_fee | arbitration_fee
+  amount         Int
+  status         String    @default("held")
+  capturedAmount Int       @default(0)
+  refundedAmount Int       @default(0)
+  createdAt      DateTime  @default(now())
+  settledAt      DateTime?
+
+  dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@index([disputeId, status])
+  @@map("liens")
+}
+
+model Settlement {
+  id          String    @id @default(uuid())
+  disputeId   String    @unique
+  buyerGross  Int
+  sellerGross Int
+  buyerFee    Int
+  sellerFee   Int
+  buyerNet    Int
+  sellerNet   Int
+  route       String
+  executedAt  DateTime  @default(now())
+  /// Set when an admin reverses a premature release (v181).
+  voidedAt    DateTime?
+
+  dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+
+  @@map("settlements")
+}
+
+// ── Platform plumbing ────────────────────────────────────────────────────────
+
+model Config {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  updatedBy User? @relation(fields: [updatedById], references: [id])
+
+  @@map("config")
+}
+
+model AuditEvent {
+  id        String   @id @default(uuid())
+  disputeId String?
+  actorRole String
+  actorId   String?
+  action    String
+  payload   Json     @default("{}")
+  ip        String?
+  createdAt DateTime @default(now())
+
+  dispute Dispute? @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  actor   User?    @relation(fields: [actorId], references: [id])
+
+  @@index([disputeId, createdAt])
+  @@index([action])
+  @@map("audit_events")
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  disputeId String?
+  type      String
+  title     String
+  body      String
+  payload   Json      @default("{}")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dispute Dispute? @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model ApiKey {
+  id             String    @id @default(uuid())
+  integratorName String
+  ownerId        String?
+  prefix         String    @unique
+  keyHash        String
+  scopes         String[]  @default(["disputes:read", "disputes:write"])
+  sandbox        Boolean   @default(true)
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  owner        User?                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  subscriptions WebhookSubscription[]
+  requestLogs  ApiRequestLog[]
+  transactions Transaction[]
+  disputes     Dispute[]
+
+  @@map("api_keys")
+}
+
+model WebhookSubscription {
+  id        String   @id @default(uuid())
+  apiKeyId  String
+  url       String
+  events    String[] @default([])
+  secret    String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  apiKey     ApiKey            @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([apiKeyId])
+  @@map("webhook_subscriptions")
+}
+
+model WebhookDelivery {
+  id             String    @id @default(uuid())
+  subscriptionId String
+  event          String
+  payload        Json
+  status         String    @default("pending") // pending | delivered | failed
+  attempts       Int       @default(0)
+  responseStatus Int?
+  responseBody   String?
+  lastError      String?
+  nextAttemptAt  DateTime?
+  deliveredAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  subscription WebhookSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@map("webhook_deliveries")
+}
+
+model ApiRequestLog {
+  id         String   @id @default(uuid())
+  apiKeyId   String?
+  method     String
+  path       String
+  status     Int
+  durationMs Int
+  requestId  String?
+  createdAt  DateTime @default(now())
+
+  apiKey ApiKey? @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  @@index([apiKeyId, createdAt])
+  @@map("api_request_logs")
+}
+
+/// Replay cache for mutating endpoints — a repeated key returns the first response verbatim.
+model IdempotencyKey {
+  id             String   @id @default(uuid())
+  key            String
+  scope          String // userId or api key id
+  method         String
+  path           String
+  requestHash    String
+  responseStatus Int?
+  responseBody   Json?
+  completedAt    DateTime?
+  createdAt      DateTime @default(now())
+
+  @@unique([scope, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
+}
+
+/// DB-backed scheduler. Every SLA the v220 client enforced with `setInterval` is a row here, so
+/// deadlines fire whether or not anyone has a tab open and survive restarts (master prompt §12).
+model Job {
+  id        String    @id @default(uuid())
+  kind      String
+  disputeId String?
+  /// Natural key used to make scheduling idempotent (e.g. `condition_deadline:<conditionId>`).
+  uniqueKey String?   @unique
+  runAt     DateTime
+  payload   Json      @default("{}")
+  status    String    @default("pending") // pending | running | done | failed | cancelled
+  attempts  Int       @default(0)
+  lockedAt  DateTime?
+  lockedBy  String?
+  lastError String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  dispute Dispute? @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+
+  @@index([status, runAt])
+  @@map("jobs")
+}

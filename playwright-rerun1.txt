@@ -1,0 +1,60 @@
+﻿
+Running 2 tests using 1 worker
+
+
+
+node.exe : (node:32968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At C:\Users\iiduk\AppData\Roaming\npm\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/node_modules/pnpm/bin/pnpm.cjs" $args
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:32968) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/2] [api] ΓÇ║ tests\api\r01-r12.spec.ts:91:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R3 ΓÇö return dispatch sync: tracking ΓåÆ reject ΓåÆ resubmit without status regression
+  1) [api] ΓÇ║ tests\api\r01-r12.spec.ts:91:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R3 ΓÇö return dispatch sync: tracking ΓåÆ reject ΓåÆ resubmit without status regression 
+
+    ApiError: A stale update cannot regress the return status.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r01-r12.spec.ts:136:5
+
+    Error Context: test-results\api-r01-r12-R1ΓÇôR12-core-re-76aff-t-without-status-regression-api\error-context.md
+
+
+(node:42824) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[2/2] [api] ΓÇ║ tests\api\r01-r12.spec.ts:298:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R7 ΓÇö conditional rulings: rejectΓåÆresubmit; admin force-verify; cancel counts satisfied
+  2) [api] ΓÇ║ tests\api\r01-r12.spec.ts:298:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R7 ΓÇö conditional rulings: rejectΓåÆresubmit; admin force-verify; cancel counts satisfied 
+
+    ApiError: Illegal transition on "condition": pending --submit_proof--> (no target declared)
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r01-r12.spec.ts:320:5
+
+    Error Context: test-results\api-r01-r12-R1ΓÇôR12-core-re-70914-ify-cancel-counts-satisfied-api\error-context.md
+
+
+  2 failed
+    [api] ΓÇ║ tests\api\r01-r12.spec.ts:91:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R3 ΓÇö return dispatch sync: tracking ΓåÆ reject ΓåÆ resubmit without status regression 
+    [api] ΓÇ║ tests\api\r01-r12.spec.ts:298:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R7 ΓÇö conditional rulings: rejectΓåÆresubmit; admin force-verify; cancel counts satisfied 

@@ -1,0 +1,113 @@
+﻿
+Running 11 tests using 1 worker
+
+
+
+node.exe : (node:36656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At C:\Users\iiduk\AppData\Roaming\npm\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/node_modules/pnpm/bin/pnpm.cjs" $args
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:36656) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/11] [api] ΓÇ║ tests\api\r-shared-units.spec.ts:31:7 ΓÇ║ Shared unit regressions (R6 / R9 / R14) ΓÇ║ R14 ΓÇö Depends On lists only earlier tasks; owners alternate
+[2/11] [api] ΓÇ║ tests\api\r01-r12.spec.ts:91:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R3 ΓÇö return dispatch sync: tracking ΓåÆ reject ΓåÆ resubmit without status regression
+  1) [api] ΓÇ║ tests\api\r01-r12.spec.ts:91:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R3 ΓÇö return dispatch sync: tracking ΓåÆ reject ΓåÆ resubmit without status regression 
+
+    ApiError: Attach at least one proof file or add a note.
+
+       at helpers\api.ts:65
+
+      63 |   if (!res.ok) {
+      64 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 65 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      66 |   }
+      67 |   return { status: res.status, body };
+      68 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:65:11)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r01-r12.spec.ts:148:5
+
+    Error Context: test-results\api-r01-r12-R1ΓÇôR12-core-re-76aff-t-without-status-regression-api\error-context.md
+
+
+(node:15012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[3/11] [api] ΓÇ║ tests\api\r01-r12.spec.ts:298:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R7 ΓÇö conditional rulings: rejectΓåÆresubmit; admin force-verify; cancel counts satisfied
+[4/11] [api] ΓÇ║ tests\api\r13-r21.spec.ts:31:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R14 ΓÇö admin sequencer persists exact dependency graph; force-unlock works
+[5/11] [api] ΓÇ║ tests\api\r13-r21.spec.ts:133:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R16 ΓÇö bounce limit ΓåÆ admin_review; force-verify; fallback breach path
+  2) [api] ΓÇ║ tests\api\r13-r21.spec.ts:133:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R16 ΓÇö bounce limit ΓåÆ admin_review; force-verify; fallback breach path 
+
+    TypeError: fetch failed
+    [cause]: Error: read ECONNRESET
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-22546-verify-fallback-breach-path-api\error-context.md
+
+
+(node:46720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[6/11] [api] ΓÇ║ tests\api\r13-r21.spec.ts:273:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R18 ΓÇö final adjudication immediacy when all conditions already satisfied
+  3) [api] ΓÇ║ tests\api\r13-r21.spec.ts:273:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R18 ΓÇö final adjudication immediacy when all conditions already satisfied 
+
+    TypeError: fetch failed
+    [cause]: AggregateError: 
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-0b326-onditions-already-satisfied-api\error-context.md
+
+
+(node:45320) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[7/11] [api] ΓÇ║ tests\api\r13-r21.spec.ts:327:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R19 ΓÇö ownership & dedupe: default assign owns RETURN_ITEM; duplicate text dropped
+  4) [api] ΓÇ║ tests\api\r13-r21.spec.ts:327:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R19 ΓÇö ownership & dedupe: default assign owns RETURN_ITEM; duplicate text dropped 
+
+    TypeError: fetch failed
+    [cause]: AggregateError: 
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-1d86d-ITEM-duplicate-text-dropped-api\error-context.md
+
+
+(node:47288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[8/11] [api] ΓÇ║ tests\api\r13-r21.spec.ts:374:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R20 ΓÇö original-first append: new roots wait on carried Tier-1 condition
+[9/11] [api] ΓÇ║ tests\api\r13-r21.spec.ts:506:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ clean-slate ΓÇö mutual proposal acceptance voids pending admin conditions
+  5) [api] ΓÇ║ tests\api\r13-r21.spec.ts:506:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ clean-slate ΓÇö mutual proposal acceptance voids pending admin conditions 
+
+    ApiError: You already accepted this proposal ΓÇö waiting for the other party. It finalizes automatically once they accept.
+
+       at helpers\api.ts:65
+
+      63 |   if (!res.ok) {
+      64 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 65 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      66 |   }
+      67 |   return { status: res.status, body };
+      68 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:65:11)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:596:5
+
+    Error Context: test-results\api-r13-r21-Mid-list-Part--54d72-ds-pending-admin-conditions-api\error-context.md
+
+
+(node:20040) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[10/11] [api] ΓÇ║ tests\api\r13-r21.spec.ts:621:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ acceptance registry ΓÇö admin accept does not block later proposal accept
+[11/11] [api] ΓÇ║ tests\api\r13-r21.spec.ts:671:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ vault removal ΓÇö party removes own evidence pre-transmission; secrecy holds
+  5 failed
+    [api] ΓÇ║ tests\api\r01-r12.spec.ts:91:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R3 ΓÇö return dispatch sync: tracking ΓåÆ reject ΓåÆ resubmit without status regression 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:133:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R16 ΓÇö bounce limit ΓåÆ admin_review; force-verify; fallback breach path 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:273:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R18 ΓÇö final adjudication immediacy when all conditions already satisfied 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:327:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R19 ΓÇö ownership & dedupe: default assign owns RETURN_ITEM; duplicate text dropped 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:506:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ clean-slate ΓÇö mutual proposal acceptance voids pending admin conditions 
+  6 passed (10.0m)

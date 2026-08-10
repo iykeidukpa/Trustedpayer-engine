@@ -1,0 +1,242 @@
+﻿
+Running 27 tests using 1 worker
+
+
+
+node.exe : (node:26284) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At C:\Users\iiduk\AppData\Roaming\npm\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/node_modules/pnpm/bin/pnpm.cjs" $args
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:26284) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/27] [api] ΓÇ║ tests\api\r-shared-units.spec.ts:15:7 ΓÇ║ Shared unit regressions (R6 / R9 / R14) ΓÇ║ R6 ΓÇö fee 50,000; buyer 15,000 auto-fills seller 35,000 and validates
+[2/27] [api] ΓÇ║ tests\api\r-shared-units.spec.ts:24:7 ΓÇ║ Shared unit regressions (R6 / R9 / R14) ΓÇ║ R9 ΓÇö structured duration stores correct absolute hours
+[3/27] [api] ΓÇ║ tests\api\r-shared-units.spec.ts:31:7 ΓÇ║ Shared unit regressions (R6 / R9 / R14) ΓÇ║ R14 ΓÇö Depends On lists only earlier tasks; owners alternate
+[4/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:17:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R1 ΓÇö evidence secrecy: seller sees nothing while sealed; admin sees all; unseal after transmit
+[5/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:50:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R2 ΓÇö transmission lock: non-requesting 403; active window 409; after expiry succeeds
+[6/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:91:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R3 ΓÇö return dispatch sync: tracking ΓåÆ reject ΓåÆ resubmit without status regression
+  1) [api] ΓÇ║ tests\api\r01-r12.spec.ts:91:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R3 ΓÇö return dispatch sync: tracking ΓåÆ reject ΓåÆ resubmit without status regression 
+
+    ApiError: Please tick the guardrail confirmation before attaching a condition.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at issueAdminResolution (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\fixtures.ts:154:25)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r01-r12.spec.ts:96:5
+
+    Error Context: test-results\api-r01-r12-R1ΓÇôR12-core-re-76aff-t-without-status-regression-api\error-context.md
+
+
+(node:45112) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[7/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:186:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R4 ΓÇö admin notes validation: <20 chars rejected; ΓëÑ20 accepted
+[8/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:218:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R5 ΓÇö chat integrity: attachment-only messages never render undefined; text persists
+[9/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:251:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R6 ΓÇö fee split blocks award when shares Γëá filing fee
+[10/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:298:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R7 ΓÇö conditional rulings: rejectΓåÆresubmit; admin force-verify; cancel counts satisfied
+  2) [api] ΓÇ║ tests\api\r01-r12.spec.ts:298:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R7 ΓÇö conditional rulings: rejectΓåÆresubmit; admin force-verify; cancel counts satisfied 
+
+    ApiError: Please tick the guardrail confirmation before attaching a condition.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at issueAdminResolution (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\fixtures.ts:154:25)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r01-r12.spec.ts:302:5
+
+    Error Context: test-results\api-r01-r12-R1ΓÇôR12-core-re-70914-ify-cancel-counts-satisfied-api\error-context.md
+
+
+(node:42972) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[11/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:360:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R8 ΓÇö evidence window: closed until first submission; then countdown; expired locks responder
+[12/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:397:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R9 ΓÇö duration input on ruling conditions stores absolute deadline
+[13/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:440:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R10 ΓÇö transmit is server-side durable (reload-safe): state persists after re-fetch
+[14/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:459:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R11 ΓÇö multi-session sync: seller sees buyer message on re-fetch within 1s
+[15/27] [api] ΓÇ║ tests\api\r01-r12.spec.ts:483:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R12 ΓÇö Tier 3 lock: chat and proposals return 403
+[16/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:18:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R13 ΓÇö storage: evidence upload persists file metadata (records intact)
+[17/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:31:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R14 ΓÇö admin sequencer persists exact dependency graph; force-unlock works
+  3) [api] ΓÇ║ tests\api\r13-r21.spec.ts:31:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R14 ΓÇö admin sequencer persists exact dependency graph; force-unlock works 
+
+    ApiError: Please tick the guardrail confirmation before attaching a condition.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at issueAdminResolution (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\fixtures.ts:154:25)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:37:5
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-8b887-cy-graph-force-unlock-works-api\error-context.md
+
+
+(node:27524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[18/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:100:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R15 ΓÇö protocol blueprints: REPLACEMENT seeds RETURN_ITEM + locked DISPATCH_REPLACEMENT
+[19/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:133:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R16 ΓÇö bounce limit ΓåÆ admin_review; force-verify; fallback breach path
+  4) [api] ΓÇ║ tests\api\r13-r21.spec.ts:133:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R16 ΓÇö bounce limit ΓåÆ admin_review; force-verify; fallback breach path 
+
+    ApiError: Please tick the guardrail confirmation before attaching a condition.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at issueAdminResolution (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\fixtures.ts:154:25)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:137:5
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-22546-verify-fallback-breach-path-api\error-context.md
+
+
+
+
+(node:21924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[20/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:232:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R17 ΓÇö dossier Γëá evidence: gate stays locked; counterparty cannot see sealed dossier
+[21/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:273:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R18 ΓÇö final adjudication immediacy when all conditions already satisfied
+  5) [api] ΓÇ║ tests\api\r13-r21.spec.ts:273:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R18 ΓÇö final adjudication immediacy when all conditions already satisfied 
+
+    ApiError: Please tick the guardrail confirmation before attaching a condition.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at issueAdminResolution (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\fixtures.ts:154:25)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:279:5
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-0b326-onditions-already-satisfied-api\error-context.md
+
+
+
+
+(node:42808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[22/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:327:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R19 ΓÇö ownership & dedupe: default assign owns RETURN_ITEM; duplicate text dropped
+  6) [api] ΓÇ║ tests\api\r13-r21.spec.ts:327:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R19 ΓÇö ownership & dedupe: default assign owns RETURN_ITEM; duplicate text dropped 
+
+    ApiError: Please tick the guardrail confirmation before attaching a condition.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at issueAdminResolution (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\fixtures.ts:154:25)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:334:5
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-1d86d-ITEM-duplicate-text-dropped-api\error-context.md
+
+
+(node:6068) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[23/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:374:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R20 ΓÇö original-first append: new roots wait on carried Tier-1 condition
+  7) [api] ΓÇ║ tests\api\r13-r21.spec.ts:374:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R20 ΓÇö original-first append: new roots wait on carried Tier-1 condition 
+
+    ApiError: Please tick the guardrail confirmation before attaching a condition.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at issueAdminResolution (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\fixtures.ts:154:25)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:396:5
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-fa8bf-on-carried-Tier-1-condition-api\error-context.md
+
+
+(node:33700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[24/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:439:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R21 ΓÇö internal ruling: no transmission required; 60/40 award unseals vault
+[25/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:506:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ clean-slate ΓÇö mutual proposal acceptance voids pending admin conditions
+  8) [api] ΓÇ║ tests\api\r13-r21.spec.ts:506:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ clean-slate ΓÇö mutual proposal acceptance voids pending admin conditions 
+
+    ApiError: Please tick the guardrail confirmation before attaching a condition.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at issueAdminResolution (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\fixtures.ts:154:25)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:511:5
+
+    Error Context: test-results\api-r13-r21-Mid-list-Part--54d72-ds-pending-admin-conditions-api\error-context.md
+
+
+(node:18968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[26/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:621:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ acceptance registry ΓÇö admin accept does not block later proposal accept
+[27/27] [api] ΓÇ║ tests\api\r13-r21.spec.ts:671:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ vault removal ΓÇö party removes own evidence pre-transmission; secrecy holds
+  8 failed
+    [api] ΓÇ║ tests\api\r01-r12.spec.ts:91:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R3 ΓÇö return dispatch sync: tracking ΓåÆ reject ΓåÆ resubmit without status regression 
+    [api] ΓÇ║ tests\api\r01-r12.spec.ts:298:7 ΓÇ║ R1ΓÇôR12 core regressions ΓÇ║ R7 ΓÇö conditional rulings: rejectΓåÆresubmit; admin force-verify; cancel counts satisfied 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:31:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R14 ΓÇö admin sequencer persists exact dependency graph; force-unlock works 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:133:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R16 ΓÇö bounce limit ΓåÆ admin_review; force-verify; fallback breach path 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:273:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R18 ΓÇö final adjudication immediacy when all conditions already satisfied 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:327:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R19 ΓÇö ownership & dedupe: default assign owns RETURN_ITEM; duplicate text dropped 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:374:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R20 ΓÇö original-first append: new roots wait on carried Tier-1 condition 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:506:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ clean-slate ΓÇö mutual proposal acceptance voids pending admin conditions 
+  19 passed (21.6m)

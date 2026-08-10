@@ -1,0 +1,20 @@
+{
+  "name": "TrustedPayer Dispute Resolution",
+  "short_name": "TrustedPayer",
+  "description": "Negotiate, escalate and settle escrow disputes from your phone.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7f9",
+  "theme_color": "#11684c",
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My disputes", "url": "/disputes" },
+    { "name": "Open a dispute", "url": "/disputes/new" }
+  ]
+}

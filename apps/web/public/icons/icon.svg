@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TrustedPayer">
+  <rect width="512" height="512" rx="112" fill="#11684c" />
+  <path d="M256 96l128 52v104c0 84-54 142-128 164-74-22-128-80-128-164V148l128-52z" fill="none" stroke="#7cd7ae" stroke-width="26" stroke-linejoin="round" />
+  <path d="M196 262l44 44 84-92" fill="none" stroke="#eefbf4" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

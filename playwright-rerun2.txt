@@ -1,0 +1,168 @@
+﻿
+Running 8 tests using 1 worker
+
+node.exe : (node:47676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At C:\Users\iiduk\AppData\Roaming\npm\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/node_modules/pnpm/bin/pnpm.cjs" $args
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:47676) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/8] [api] ΓÇ║ tests\api\r13-r21.spec.ts:31:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R14 ΓÇö admin sequencer persists exact dependency graph; force-unlock works
+  1) [api] ΓÇ║ tests\api\r13-r21.spec.ts:31:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R14 ΓÇö admin sequencer persists exact dependency graph; force-unlock works 
+
+    TypeError: fetch failed
+    [cause]: AggregateError: 
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-8b887-cy-graph-force-unlock-works-api\error-context.md
+
+
+(node:31216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[2/8] [api] ΓÇ║ tests\api\r13-r21.spec.ts:133:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R16 ΓÇö bounce limit ΓåÆ admin_review; force-verify; fallback breach path
+  2) [api] ΓÇ║ tests\api\r13-r21.spec.ts:133:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R16 ΓÇö bounce limit ΓåÆ admin_review; force-verify; fallback breach path 
+
+    TypeError: fetch failed
+    [cause]: AggregateError: 
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-22546-verify-fallback-breach-path-api\error-context.md
+
+
+(node:24624) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[3/8] [api] ΓÇ║ tests\api\r13-r21.spec.ts:273:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R18 ΓÇö final adjudication immediacy when all conditions already satisfied
+  3) [api] ΓÇ║ tests\api\r13-r21.spec.ts:273:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R18 ΓÇö final adjudication immediacy when all conditions already satisfied 
+
+    ApiError: Illegal transition on "condition": pending --admin_override_verify--> (no target declared)
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:293:5
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-0b326-onditions-already-satisfied-api\error-context.md
+
+
+(node:37772) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[4/8] [api] ΓÇ║ tests\api\r13-r21.spec.ts:327:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R19 ΓÇö ownership & dedupe: default assign owns RETURN_ITEM; duplicate text dropped
+  4) [api] ΓÇ║ tests\api\r13-r21.spec.ts:327:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R19 ΓÇö ownership & dedupe: default assign owns RETURN_ITEM; duplicate text dropped 
+
+    ApiError: Too many requests. Slow down and try again.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:362:15
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-1d86d-ITEM-duplicate-text-dropped-api\error-context.md
+
+
+(node:17568) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[5/8] [api] ΓÇ║ tests\api\r13-r21.spec.ts:374:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R20 ΓÇö original-first append: new roots wait on carried Tier-1 condition
+  5) [api] ΓÇ║ tests\api\r13-r21.spec.ts:374:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R20 ΓÇö original-first append: new roots wait on carried Tier-1 condition 
+
+    ApiError: Too many requests. Slow down and try again.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:416:15
+
+    Error Context: test-results\api-r13-r21-R13ΓÇôR21-harden-fa8bf-on-carried-Tier-1-condition-api\error-context.md
+
+
+(node:25588) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[6/8] [api] ΓÇ║ tests\api\r13-r21.spec.ts:506:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ clean-slate ΓÇö mutual proposal acceptance voids pending admin conditions
+  6) [api] ΓÇ║ tests\api\r13-r21.spec.ts:506:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ clean-slate ΓÇö mutual proposal acceptance voids pending admin conditions 
+
+    ApiError: Too many requests. Slow down and try again.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at openDispute (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\fixtures.ts:55:29)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:508:38
+
+    Error Context: test-results\api-r13-r21-Mid-list-Part--54d72-ds-pending-admin-conditions-api\error-context.md
+
+
+
+
+(node:28060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[7/8] [api] ΓÇ║ tests\api\r13-r21.spec.ts:621:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ acceptance registry ΓÇö admin accept does not block later proposal accept
+[8/8] [api] ΓÇ║ tests\api\r13-r21.spec.ts:671:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ vault removal ΓÇö party removes own evidence pre-transmission; secrecy holds
+  7) [api] ΓÇ║ tests\api\r13-r21.spec.ts:671:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ vault removal ΓÇö party removes own evidence pre-transmission; secrecy holds 
+
+    ApiError: Too many requests. Slow down and try again.
+
+       at helpers\api.ts:59
+
+      57 |   if (!res.ok) {
+      58 |     const err = (body as { error?: { code?: string; message?: string } })?.error;
+    > 59 |     throw new ApiError(res.status, err?.code ?? 'UNKNOWN', err?.message ?? `HTTP ${res.status}`, body);
+         |           ^
+      60 |   }
+      61 |   return { status: res.status, body };
+      62 | }
+        at api (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\api.ts:59:11)
+        at openDispute (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\fixtures.ts:55:29)
+        at tier3WithInitiatorEvidence (C:\Users\iiduk\Downloads\trustedpayer-engine\tests\helpers\fixtures.ts:137:36)
+        at C:\Users\iiduk\Downloads\trustedpayer-engine\tests\api\r13-r21.spec.ts:672:17
+
+    Error Context: test-results\api-r13-r21-Mid-list-Part--ac232--transmission-secrecy-holds-api\error-context.md
+
+
+  7 failed
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:31:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R14 ΓÇö admin sequencer persists exact dependency graph; force-unlock works 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:133:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R16 ΓÇö bounce limit ΓåÆ admin_review; force-verify; fallback breach path 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:273:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R18 ΓÇö final adjudication immediacy when all conditions already satisfied 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:327:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R19 ΓÇö ownership & dedupe: default assign owns RETURN_ITEM; duplicate text dropped 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:374:7 ΓÇ║ R13ΓÇôR21 hardening regressions ΓÇ║ R20 ΓÇö original-first append: new roots wait on carried Tier-1 condition 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:506:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ clean-slate ΓÇö mutual proposal acceptance voids pending admin conditions 
+    [api] ΓÇ║ tests\api\r13-r21.spec.ts:671:7 ΓÇ║ Mid-list Part 10 items (clean-slate / acceptance / vault removal) ΓÇ║ vault removal ΓÇö party removes own evidence pre-transmission; secrecy holds 
+  1 passed (4.1m)
