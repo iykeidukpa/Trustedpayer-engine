@@ -1,0 +1,9 @@
+# Root defaults. Override per Railway service (server / web / admin) in the dashboard
+# or with a service-local railway.toml if you split the monorepo into multiple services.
+
+[build]
+builder = "NIXPACKS"
+
+[deploy]
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

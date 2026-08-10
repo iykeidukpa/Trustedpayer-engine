@@ -51,11 +51,96 @@ export async function adminRoutes(app: FastifyInstance) {
     };
   });
 
-  app.get('/admin/disputes/:id', async (req) => {
-    const { id } = idParam.parse(req.params);
+  /** Admin case queue: open disputes ordered by urgency (SLA breach → Tier 2/3 → recency). */
+  app.get('/admin/queue', async (req) => {
+    const query = z
+      .object({
+        tier: z.coerce.number().int().min(1).max(3).optional(),
+        status: z.string().optional(),
+        search: z.string().optional(),
+        page: z.coerce.number().int().min(1).default(1),
+        pageSize: z.coerce.number().int().min(1).max(100).default(50),
+      })
+      .parse(req.query);
+
+    const where = {
+      status: query.status ?? { notIn: ['resolved', 'closed'] },
+      ...(query.tier ? { tier: query.tier } : {}),
+      ...(query.search
+        ? {
+            OR: [
+              { ref: { contains: query.search, mode: 'insensitive' as const } },
+              { reason: { contains: query.search, mode: 'insensitive' as const } },
+            ],
+          }
+        : {}),
+    };
+
+    const [rows, total, overview] = await Promise.all([
+      prisma.dispute.findMany({
+        where,
+        orderBy: [{ tier: 'desc' }, { tierExpiry: 'asc' }, { updatedAt: 'desc' }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+        include: {
+          buyer: { select: { name: true } },
+          seller: { select: { name: true } },
+          conditions: {
+            where: { status: { in: ['admin_review', 'pending', 'submitted'] } },
+            select: { id: true, status: true },
+          },
+        },
+      }),
+      prisma.dispute.count({ where }),
+      prisma.condition.count({ where: { status: 'admin_review' } }),
+    ]);
+
+    const now = Date.now();
+    return {
+      data: rows.map((d) => ({
+        id: d.id,
+        ref: d.ref,
+        status: d.status,
+        tier: d.tier,
+        amountNgn: d.amountNgn,
+        reason: d.reason,
+        preferredResolution: d.preferredResolution,
+        buyerName: d.buyer.name,
+        sellerName: d.seller.name,
+        tierExpiry: d.tierExpiry?.toISOString() ?? null,
+        isFrozen: d.isFrozen,
+        unreadCount: 0,
+        sandbox: d.sandbox,
+        createdAt: d.createdAt.toISOString(),
+        updatedAt: d.updatedAt.toISOString(),
+        resolvedAt: d.resolvedAt?.toISOString() ?? null,
+        slaBreached: !!d.tierExpiry && d.tierExpiry.getTime() < now,
+        conditionsNeedingAttention: d.conditions.length,
+        awaitingAdminReview: d.conditions.some((c) => c.status === 'admin_review'),
+      })),
+      page: query.page,
+      pageSize: query.pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / query.pageSize)),
+      meta: { conditionsAwaitingAdminReview: overview },
+    };
+  });
+
+  const loadAdminCase = async (id: string) => {
     const loaded = await loadDisputeForViewer(id);
     if (!loaded) throw new AppError('DISPUTE_NOT_FOUND');
     return serializeDispute(loaded, 'admin');
+  };
+
+  app.get('/admin/disputes/:id', async (req) => {
+    const { id } = idParam.parse(req.params);
+    return loadAdminCase(id);
+  });
+
+  /** Alias used by the admin portal case detail route. */
+  app.get('/admin/cases/:id', async (req) => {
+    const { id } = idParam.parse(req.params);
+    return loadAdminCase(id);
   });
 
   /** Issue (or re-issue) the Tier 2 resolution, with the full condition sequencer. */
@@ -172,9 +257,16 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get('/admin/config', async () => ({ registry: await describeConfig() }));
 
   app.patch('/admin/config', async (req) => {
-    const body = z.record(z.unknown()).parse(req.body);
+    // Accept either `{ values: { key: value } }` (SDK) or a flat record of keys.
+    const parsed = z
+      .union([z.object({ values: z.record(z.unknown()) }), z.record(z.unknown())])
+      .parse(req.body ?? {});
+    const values =
+      parsed && typeof parsed === 'object' && 'values' in parsed && parsed.values && typeof parsed.values === 'object'
+        ? (parsed.values as Record<string, unknown>)
+        : (parsed as Record<string, unknown>);
     const user = currentUser(req);
-    const applied = await setConfigValues(body, user.id);
+    const applied = await setConfigValues(values, user.id);
     return { applied, registry: await describeConfig() };
   });
 

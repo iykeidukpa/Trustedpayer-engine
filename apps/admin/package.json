@@ -5,11 +5,13 @@
   "type": "module",
   "description": "Admin portal: Tier 2 adjudication, arbitrator desk, config registry and audit",
   "scripts": {
+    "prebuild": "pnpm --filter @trustedpayer/shared build && pnpm --filter @trustedpayer/sdk build",
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc --noEmit && vite build",
+    "start": "serve dist -s -l tcp://0.0.0.0:${PORT:-4174}",
     "preview": "vite preview",
-    "typecheck": "tsc -b --pretty",
-    "lint": "tsc -b --pretty"
+    "typecheck": "tsc --noEmit --pretty",
+    "lint": "tsc --noEmit --pretty"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.64.1",
@@ -18,7 +20,8 @@
     "clsx": "^2.1.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.1"
+    "react-router-dom": "^6.28.1",
+    "serve": "^14.2.4"
   },
   "devDependencies": {
     "@types/react": "^18.3.18",

@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import type { ReactElement } from 'react';
 import { NavLink, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { Spinner } from './components/ui';
 import { useAuth } from './lib/auth';
@@ -61,7 +62,7 @@ function Shell() {
   );
 }
 
-function RequireAdmin({ children }: { children: JSX.Element }) {
+function RequireAdmin({ children }: { children: ReactElement }) {
   const { session, ready, user } = useAuth();
   if (!ready) return <Spinner label="Checking your credentials…" />;
   if (!session) return <Navigate to="/signin" replace />;

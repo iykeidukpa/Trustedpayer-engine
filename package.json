@@ -9,7 +9,11 @@
   },
   "packageManager": "pnpm@9.15.9",
   "scripts": {
+    "prebuild": "pnpm -r --filter \"./packages/**\" build",
     "build": "pnpm -r --filter \"./packages/**\" build && pnpm -r --filter \"./apps/**\" build",
+    "build:web": "pnpm --filter @trustedpayer/web build",
+    "build:admin": "pnpm --filter @trustedpayer/admin build",
+    "build:server": "pnpm --filter @trustedpayer/server build",
     "dev": "pnpm --parallel --filter \"./apps/server\" --filter \"./apps/web\" dev",
     "dev:server": "pnpm --filter @trustedpayer/server dev",
     "dev:web": "pnpm --filter @trustedpayer/web dev",

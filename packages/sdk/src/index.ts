@@ -49,6 +49,39 @@ export interface DisputeListQuery {
   pageSize?: number;
 }
 
+export interface AdminOverview {
+  open: number;
+  resolved: number;
+  slaBreaches: number;
+  conditionsAwaitingAdminReview: number;
+  byStatus: Record<string, number>;
+  byTier: Record<string, number>;
+}
+
+export interface AdminQueueItem extends DisputeSummaryDTO {
+  slaBreached: boolean;
+  conditionsNeedingAttention: number;
+  awaitingAdminReview: boolean;
+}
+
+export interface AdminQueueResponse extends Paginated<AdminQueueItem> {
+  meta: { conditionsAwaitingAdminReview: number };
+}
+
+export interface ConfigRegistryEntry {
+  key: string;
+  type: 'int' | 'float' | 'bool' | 'string' | 'json';
+  group: string;
+  effect: string;
+  min: number | null;
+  max: number | null;
+  public: boolean;
+  legacyInputId: string | null;
+  default: string | number | boolean | unknown;
+  value: string | number | boolean | unknown;
+  overridden: boolean;
+}
+
 export interface CreateProposalInput {
   track?: 'tier1' | 'work' | 'proposed_changes';
   type: ResolutionType;
@@ -245,26 +278,56 @@ export class TrustedPayerClient {
 
   // ── Admin ──────────────────────────────────────────────────────────────────
   readonly admin = {
-    overview: () => this.http.request<Record<string, unknown>>('/admin/overview'),
+    overview: () => this.http.request<AdminOverview>('/admin/overview'),
+    queue: (query: DisputeListQuery = {}) =>
+      this.http.request<AdminQueueResponse>('/admin/queue', {
+        query: {
+          status: query.status,
+          tier: query.tier,
+          search: query.search,
+          page: query.page,
+          pageSize: query.pageSize,
+        },
+      }),
     dispute: (id: string) => this.http.request<DisputeDTO>(`/admin/disputes/${id}`),
+    /** Alias of `dispute` — matches the admin portal `/cases/:id` route. */
+    case: (id: string) => this.http.request<DisputeDTO>(`/admin/cases/${id}`),
     issueResolution: (id: string, body: Record<string, unknown>) =>
-      this.http.request<{ dispute: DisputeDTO }>(`/admin/disputes/${id}/resolution`, { method: 'POST', body }),
+      this.http.request<{ immediate?: boolean; dispute: DisputeDTO }>(`/admin/disputes/${id}/resolution`, {
+        method: 'POST',
+        body,
+      }),
     forceVerifyCondition: (id: string, conditionId: string, note?: string) =>
-      this.http.request<DisputeDTO>(`/admin/disputes/${id}/conditions/${conditionId}/force-verify`, { method: 'POST', body: { note } }),
+      this.http.request<DisputeDTO>(`/admin/disputes/${id}/conditions/${conditionId}/force-verify`, {
+        method: 'POST',
+        body: { note },
+      }),
     confirmConditionInvalid: (id: string, conditionId: string, note?: string) =>
-      this.http.request<DisputeDTO>(`/admin/disputes/${id}/conditions/${conditionId}/confirm-invalid`, { method: 'POST', body: { note } }),
+      this.http.request<DisputeDTO>(`/admin/disputes/${id}/conditions/${conditionId}/confirm-invalid`, {
+        method: 'POST',
+        body: { note },
+      }),
     cancelCondition: (id: string, conditionId: string, note?: string) =>
-      this.http.request<DisputeDTO>(`/admin/disputes/${id}/conditions/${conditionId}/cancel`, { method: 'POST', body: { note } }),
+      this.http.request<DisputeDTO>(`/admin/disputes/${id}/conditions/${conditionId}/cancel`, {
+        method: 'POST',
+        body: { note },
+      }),
     forceUnlockConditions: (id: string) =>
-      this.http.request<DisputeDTO>(`/admin/disputes/${id}/conditions/force-unlock`, { method: 'POST', body: {} }),
+      this.http.request<{ unlocked: number; dispute: DisputeDTO }>(`/admin/disputes/${id}/conditions/force-unlock`, {
+        method: 'POST',
+        body: {},
+      }),
     reverseSettlement: (id: string, reason: string) =>
       this.http.request<DisputeDTO>(`/admin/disputes/${id}/reverse-settlement`, { method: 'POST', body: { reason } }),
     closeDispute: (id: string, reason: string) =>
       this.http.request<DisputeDTO>(`/admin/disputes/${id}/close`, { method: 'POST', body: { reason } }),
     exportCaseFile: (id: string) => this.http.request<Record<string, unknown>>(`/admin/disputes/${id}/export`),
-    config: () => this.http.request<{ registry: Array<Record<string, unknown>> }>('/admin/config'),
-    updateConfig: (values: Record<string, string | number | boolean>) =>
-      this.http.request<{ registry: Array<Record<string, unknown>> }>('/admin/config', { method: 'PATCH', body: { values } }),
+    config: () => this.http.request<{ registry: ConfigRegistryEntry[] }>('/admin/config'),
+    updateConfig: (values: Record<string, string | number | boolean | unknown>) =>
+      this.http.request<{ applied: Array<{ key: string; value: unknown }>; registry: ConfigRegistryEntry[] }>(
+        '/admin/config',
+        { method: 'PATCH', body: { values } },
+      ),
     audit: (query: { disputeId?: string; action?: string; page?: number; pageSize?: number } = {}) =>
       this.http.request<Paginated<AuditEventDTO>>('/admin/audit', { query }),
     jobs: (query: { status?: string } = {}) => this.http.request<Array<Record<string, unknown>>>('/admin/jobs', { query }),
