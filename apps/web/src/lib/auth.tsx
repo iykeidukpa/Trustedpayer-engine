@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, readSession, writeSession, type StoredSession } from './api';
+import { api, isSessionRejected, readSession, writeSession, type StoredSession } from './api';
 
 interface AuthState {
   session: StoredSession | null;
@@ -32,8 +32,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         writeSession(next);
         setSession(next);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (cancelled) return;
+        // Only a rejected token ends the session. A network drop or a 5xx says nothing about the
+        // token, and clearing it there would sign the user out on every transient blip.
+        if (!isSessionRejected(err)) {
+          console.warn('Session check failed; keeping the stored session.', err);
+          return;
+        }
         writeSession(null);
         setSession(null);
       })
@@ -67,7 +73,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    await api.auth.logout().catch(() => undefined);
+    try {
+      const res = await api.auth.logout();
+      // The server reports when it could not revoke the refresh token: the local session is gone
+      // either way, but a still-valid token must not be reported as a clean sign-out.
+      if (res?.revoked === false) {
+        console.warn('Sign-out completed locally, but the server could not revoke the refresh token.');
+      }
+    } catch (err) {
+      // The local session is cleared regardless so the user is not trapped in the app.
+      console.warn('Sign-out request failed; clearing the local session anyway.', err);
+    }
     writeSession(null);
     setSession(null);
   }, []);

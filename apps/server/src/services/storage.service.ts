@@ -133,7 +133,12 @@ class S3Storage implements StorageAdapter {
 
   async delete(storagePath: string): Promise<void> {
     const empty = crypto.createHash('sha256').update('').digest('hex');
-    await fetch(this.url(storagePath), { method: 'DELETE', headers: this.sign('DELETE', storagePath, empty) });
+    const res = await fetch(this.url(storagePath), {
+      method: 'DELETE',
+      headers: this.sign('DELETE', storagePath, empty),
+    });
+    // 404 means the object is already gone, which is the outcome the caller asked for.
+    if (!res.ok && res.status !== 404) throw new Error(`S3 DELETE failed: ${res.status} ${await res.text()}`);
   }
 }
 

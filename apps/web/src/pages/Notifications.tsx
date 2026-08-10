@@ -2,17 +2,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { EmptyState, Spinner } from '../components/ui';
-import { api } from '../lib/api';
+import { EmptyState, ErrorNote, Spinner } from '../components/ui';
+import { api, errorMessage } from '../lib/api';
 import { relativeTime } from '../lib/format';
 
 export function NotificationsPage() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['notifications'], queryFn: () => api.platform.notifications() });
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => api.platform.notifications(),
+  });
 
   const markRead = useMutation({
     mutationFn: () => api.platform.markNotificationsRead(),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    // Acknowledgement is implicit, so a failure has no UI of its own; it still must be traceable.
+    onError: (err) => console.warn('Marking notifications read failed.', err),
   });
 
   // Opening the screen is the acknowledgement; no separate "mark all read" ritual.
@@ -22,6 +27,8 @@ export function NotificationsPage() {
   }, [data]);
 
   if (isLoading) return <Spinner />;
+  // Without this the failure renders as "all caught up", which is indistinguishable from success.
+  if (error) return <ErrorNote message={errorMessage(error)} onRetry={() => void refetch()} />;
 
   return (
     <div className="space-y-4">

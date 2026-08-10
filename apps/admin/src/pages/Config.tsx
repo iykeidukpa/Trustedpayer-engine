@@ -34,18 +34,24 @@ export function ConfigPage() {
     setDraft(next);
   }, [data]);
 
-  const dirty = useMemo(() => {
-    if (!data?.registry) return {} as Record<string, string | number | boolean | unknown>;
-    const changes: Record<string, string | number | boolean | unknown> = {};
-    for (const row of data.registry) {
+  // A value the editor cannot parse is reported instead of being coerced: silently posting the raw
+  // text for a `json` or numeric key would write a malformed setting to the registry.
+  const { dirty, invalid } = useMemo(() => {
+    const changes: Record<string, unknown> = {};
+    const errors: Record<string, string> = {};
+    for (const row of data?.registry ?? []) {
       const raw = draft[row.key];
       if (raw === undefined) continue;
       const parsed = parseValue(row, raw);
-      if (JSON.stringify(parsed) !== JSON.stringify(row.value)) {
-        changes[row.key] = parsed;
+      if (parsed.error) {
+        errors[row.key] = parsed.error;
+        continue;
+      }
+      if (JSON.stringify(parsed.value) !== JSON.stringify(row.value)) {
+        changes[row.key] = parsed.value;
       }
     }
-    return changes;
+    return { dirty: changes, invalid: errors };
   }, [data, draft]);
 
   const save = useMutation({
@@ -71,6 +77,7 @@ export function ConfigPage() {
   if (error) return <ErrorNote message={errorMessage(error)} onRetry={() => void refetch()} />;
 
   const dirtyCount = Object.keys(dirty).length;
+  const invalidCount = Object.keys(invalid).length;
 
   return (
     <div className="space-y-6">
@@ -84,10 +91,16 @@ export function ConfigPage() {
         <button
           type="button"
           className="btn-primary"
-          disabled={dirtyCount === 0 || save.isPending}
+          disabled={dirtyCount === 0 || invalidCount > 0 || save.isPending}
           onClick={() => save.mutate()}
         >
-          {save.isPending ? 'Saving…' : dirtyCount ? `Save ${dirtyCount} change(s)` : 'No changes'}
+          {save.isPending
+            ? 'Saving…'
+            : invalidCount
+              ? `Fix ${invalidCount} invalid value(s)`
+              : dirtyCount
+                ? `Save ${dirtyCount} change(s)`
+                : 'No changes'}
         </button>
       </div>
 
@@ -125,9 +138,11 @@ export function ConfigPage() {
                     <input
                       className="input font-mono text-sm"
                       value={draft[row.key] ?? ''}
+                      aria-invalid={Boolean(invalid[row.key])}
                       onChange={(e) => setDraft((d) => ({ ...d, [row.key]: e.target.value }))}
                     />
                   )}
+                  {invalid[row.key] && <p className="mt-1 text-xs text-alert-600">{invalid[row.key]}</p>}
                 </div>
               </li>
             ))}
@@ -144,16 +159,27 @@ function stringifyValue(value: unknown): string {
   return JSON.stringify(value);
 }
 
-function parseValue(row: ConfigRegistryEntry, raw: string): string | number | boolean | unknown {
-  if (row.type === 'bool') return raw === 'true';
-  if (row.type === 'int') return Math.round(Number(raw));
-  if (row.type === 'float') return Number(raw);
+interface ParsedValue {
+  value: unknown;
+  /** Set when `raw` is not a legal value for the row's type; the change is then not submitted. */
+  error?: string;
+}
+
+function parseValue(row: ConfigRegistryEntry, raw: string): ParsedValue {
+  if (row.type === 'bool') return { value: raw === 'true' };
+  if (row.type === 'int' || row.type === 'float') {
+    const parsed = Number(raw);
+    if (raw.trim() === '' || !Number.isFinite(parsed)) {
+      return { value: raw, error: `Not a ${row.type === 'int' ? 'whole ' : ''}number.` };
+    }
+    return { value: row.type === 'int' ? Math.round(parsed) : parsed };
+  }
   if (row.type === 'json') {
     try {
-      return JSON.parse(raw) as unknown;
-    } catch {
-      return raw;
+      return { value: JSON.parse(raw) as unknown };
+    } catch (err) {
+      return { value: raw, error: `Invalid JSON: ${(err as Error).message}` };
     }
   }
-  return raw;
+  return { value: raw };
 }

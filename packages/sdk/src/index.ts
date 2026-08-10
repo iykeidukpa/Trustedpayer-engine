@@ -126,7 +126,8 @@ export class TrustedPayerClient {
       this.http.request<SessionResponse>('/auth/login', { method: 'POST', body }),
     refresh: (refreshToken?: string) =>
       this.http.request<SessionResponse>('/auth/refresh', { method: 'POST', body: refreshToken ? { refreshToken } : {} }),
-    logout: () => this.http.request<void>('/auth/logout', { method: 'POST', body: {} }),
+    /** `revoked: false` means the local session is gone but the refresh token is still live. */
+    logout: () => this.http.request<{ ok: boolean; revoked: boolean }>('/auth/logout', { method: 'POST', body: {} }),
     me: () => this.http.request<{ user: UserDTO; wallet: WalletDTO }>('/auth/me'),
   };
 

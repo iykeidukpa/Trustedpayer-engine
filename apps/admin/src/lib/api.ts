@@ -46,3 +46,16 @@ export function errorMessage(err: unknown): string {
 export function errorCode(err: unknown): string | null {
   return err instanceof TrustedPayerError ? err.code : null;
 }
+
+/** Codes that mean "this token will never work again" — anything else is treated as transient. */
+const SESSION_REJECTED_CODES = new Set(['UNAUTHENTICATED', 'TOKEN_EXPIRED', 'INVALID_CREDENTIALS', 'ADMIN_ONLY']);
+
+/**
+ * Whether a failed authenticated request proves the stored session is dead. A network drop or a
+ * 5xx says nothing about the token, and discarding the session on those would sign admins out
+ * during a transient outage.
+ */
+export function isSessionRejected(err: unknown): boolean {
+  const code = errorCode(err);
+  return code !== null && SESSION_REJECTED_CODES.has(code);
+}

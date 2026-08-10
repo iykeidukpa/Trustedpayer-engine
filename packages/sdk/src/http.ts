@@ -95,7 +95,13 @@ export class HttpClient {
         throw lastError;
       }
 
-      if (res.status === 401) await this.opts.onUnauthorized?.();
+      if (res.status === 401) {
+        try {
+          await this.opts.onUnauthorized?.();
+        } catch {
+          // The caller's sign-out hook must not replace the 401 the caller is waiting for.
+        }
+      }
 
       if (!res.ok) {
         const payload = await res.json().catch(() => null);
@@ -118,7 +124,20 @@ export class HttpClient {
       if (options.raw) return res as unknown as T;
       if (res.status === 204) return undefined as T;
       const text = await res.text();
-      return (text ? JSON.parse(text) : undefined) as T;
+      if (!text) return undefined as T;
+      try {
+        return JSON.parse(text) as T;
+      } catch (err) {
+        // A 2xx body that is not JSON usually means a proxy or error page answered instead of the
+        // API. Surface it as a TrustedPayerError so callers can branch on `code` as they do for
+        // every other failure, rather than catching a bare SyntaxError.
+        throw new TrustedPayerError({
+          code: 'UNKNOWN',
+          message: `Malformed JSON in response: ${(err as Error).message}`,
+          status: res.status,
+          details: { body: text.slice(0, 500) },
+        });
+      }
     }
 
     throw lastError ?? new TrustedPayerError({ code: 'UNKNOWN', message: 'Request failed', status: 0 });

@@ -51,23 +51,35 @@ export const idempotencyPlugin = fp(async (app: FastifyInstance) => {
     const status = reply.statusCode;
     if (status >= 500) {
       // Do not memoise server errors — the caller must be able to retry.
-      await prisma.idempotencyKey
-        .delete({ where: { scope_key: { scope: req.idempotency.scope, key: req.idempotency.key } } })
-        .catch(() => undefined);
+      try {
+        await prisma.idempotencyKey.delete({
+          where: { scope_key: { scope: req.idempotency.scope, key: req.idempotency.key } },
+        });
+      } catch (err) {
+        // The row is left behind, so a retry with the same key is rejected as still in flight until
+        // it is reaped. Log loudly rather than leaving the caller with an unexplainable 409.
+        req.log.error({ err, key: req.idempotency.key }, 'idempotency.release_failed');
+      }
       return payload;
     }
     let body: unknown = null;
     try {
       body = typeof payload === 'string' ? JSON.parse(payload) : null;
-    } catch {
+    } catch (err) {
+      // A replay would answer with a null body, so record why the response could not be captured.
+      req.log.warn({ err, key: req.idempotency.key }, 'idempotency.response_not_json');
       body = null;
     }
-    await prisma.idempotencyKey
-      .update({
+    try {
+      await prisma.idempotencyKey.update({
         where: { scope_key: { scope: req.idempotency.scope, key: req.idempotency.key } },
         data: { responseStatus: status, responseBody: body as never, completedAt: new Date() },
-      })
-      .catch(() => undefined);
+      });
+    } catch (err) {
+      // The action succeeded but was not memoised: a retry of the same key now gets the in-flight
+      // rejection instead of the original response. Operators need to see this.
+      req.log.error({ err, key: req.idempotency.key, status }, 'idempotency.memoise_failed');
+    }
     return payload;
   });
 });

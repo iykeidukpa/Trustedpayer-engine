@@ -13,7 +13,12 @@ export function NewDisputePage() {
   const queryClient = useQueryClient();
 
   const { data: cfg } = usePublicConfig();
-  const { data: transactions, isLoading } = useQuery({ queryKey: ['transactions'], queryFn: () => api.platform.transactions() });
+  const {
+    data: transactions,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({ queryKey: ['transactions'], queryFn: () => api.platform.transactions() });
 
   const [transactionId, setTransactionId] = useState('');
   const [reason, setReason] = useState('');
@@ -45,6 +50,8 @@ export function NewDisputePage() {
   };
 
   if (isLoading) return <Spinner />;
+  // Otherwise a failed load renders as "no eligible transactions", which blames the user's data.
+  if (error) return <ErrorNote message={errorMessage(error)} onRetry={() => void refetch()} />;
 
   return (
     <form onSubmit={submit} className="space-y-4">

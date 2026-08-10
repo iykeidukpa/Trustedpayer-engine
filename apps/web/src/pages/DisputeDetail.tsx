@@ -35,7 +35,11 @@ export function DisputeDetailPage() {
     enabled: !!id,
   });
 
-  const { data: messages } = useQuery({
+  const {
+    data: messages,
+    error: messagesError,
+    refetch: refetchMessages,
+  } = useQuery({
     queryKey: ['messages', id],
     queryFn: () => api.disputes.messages(id!),
     enabled: !!id,
@@ -107,6 +111,10 @@ export function DisputeDetailPage() {
 
       {tab === 'thread' && (
         <div className="space-y-4">
+          {/* An empty thread and an unreachable thread must not look the same. */}
+          {messagesError && (
+            <ErrorNote message={errorMessage(messagesError)} onRetry={() => void refetchMessages()} />
+          )}
           <div className="card p-4">
             <ChatThread messages={messages ?? []} dispute={dispute} />
           </div>

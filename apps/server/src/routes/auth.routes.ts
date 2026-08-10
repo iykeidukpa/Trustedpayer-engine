@@ -78,13 +78,22 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post('/auth/logout', async (req, reply) => {
     const token = (req.cookies as Record<string, string | undefined>)?.[REFRESH_COOKIE];
+    let revoked = true;
     if (token) {
-      await prisma.refreshToken
-        .updateMany({ where: { tokenHash: hashToken(token) }, data: { revokedAt: new Date() } })
-        .catch(() => undefined);
+      try {
+        await prisma.refreshToken.updateMany({
+          where: { tokenHash: hashToken(token) },
+          data: { revokedAt: new Date() },
+        });
+      } catch (err) {
+        // The cookies still get cleared, but the refresh token remains usable until it expires:
+        // a security-relevant outcome that must never be reported as a clean sign-out.
+        revoked = false;
+        req.log.error({ err }, 'auth.logout_revoke_failed');
+      }
     }
     reply.clearCookie(SESSION_COOKIE, cookieOptions).clearCookie(REFRESH_COOKIE, cookieOptions);
-    return { ok: true };
+    return { ok: true, revoked };
   });
 
   app.get('/auth/me', { preHandler: [app.authenticate] }, async (req) => {
