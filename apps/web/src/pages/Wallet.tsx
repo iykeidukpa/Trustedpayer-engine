@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { useToast } from '../components/Toast';
-import { EmptyState, Section, Spinner } from '../components/ui';
+import { EmptyState, ErrorNote, Section, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { dateTime, money, titleCase } from '../lib/format';
 
 export function WalletPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['wallet'], queryFn: () => api.platform.wallet() });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ['wallet'], queryFn: () => api.platform.wallet() });
 
   const topUp = useMutation({
     mutationFn: (amount: number) => api.platform.topUp(amount),
@@ -19,7 +19,9 @@ export function WalletPage() {
     onError: (err) => toast.error(errorMessage(err)),
   });
 
-  if (isLoading || !data) return <Spinner />;
+  if (isLoading) return <Spinner />;
+  // A failed load used to fall through to `!data` and spin forever with no way to retry.
+  if (error || !data) return <ErrorNote message={errorMessage(error)} onRetry={() => void refetch()} />;
 
   return (
     <div className="space-y-4">

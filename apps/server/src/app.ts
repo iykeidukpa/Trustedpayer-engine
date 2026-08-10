@@ -66,11 +66,12 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   // ── Health & readiness ─────────────────────────────────────────────────────
   app.get('/healthz', async () => ({ status: 'ok', uptime: process.uptime(), sockets: connectionCount() }));
-  app.get('/readyz', async (_req, reply) => {
+  app.get('/readyz', async (req, reply) => {
     try {
       await prisma.$queryRaw`SELECT 1`;
       return { status: 'ready', database: 'up' };
     } catch (err) {
+      req.log.error({ err }, 'readyz.database_unreachable');
       return reply.status(503).send({ status: 'degraded', database: 'down', error: (err as Error).message });
     }
   });
@@ -87,8 +88,8 @@ export async function buildApp(): Promise<FastifyInstance> {
   // ── Sandbox request log (powers the console's live traffic view) ───────────
   app.addHook('onResponse', async (req, reply) => {
     if (!req.apiKey) return;
-    await prisma.apiRequestLog
-      .create({
+    try {
+      await prisma.apiRequestLog.create({
         data: {
           apiKeyId: req.apiKey.id,
           method: req.method,
@@ -97,8 +98,12 @@ export async function buildApp(): Promise<FastifyInstance> {
           durationMs: Math.round(reply.elapsedTime),
           requestId: String(req.id),
         },
-      })
-      .catch(() => undefined);
+      });
+    } catch (err) {
+      // The response has already been sent; losing a log row must not fail the request, but a
+      // persistently failing insert has to be visible in the logs.
+      req.log.warn({ err, apiKeyId: req.apiKey.id }, 'sandbox.request_log_failed');
+    }
   });
 
   await app.register(

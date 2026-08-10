@@ -13,6 +13,7 @@ import {
   utcStamp,
 } from '@trustedpayer/shared';
 import type { Db } from '../db.js';
+import { logger } from '../logger.js';
 import { writeAudit } from './audit.service.js';
 import { sys } from './chat.service.js';
 import { noteEvidenceSubmission, noteSupplementalResponse } from './arbitration.service.js';
@@ -181,7 +182,13 @@ export async function removeEvidence(db: Db, evidenceId: string, viewer: Viewer,
   if (viewer !== 'admin' && row.uploaderRole !== viewer) throw new AppError('FORBIDDEN');
 
   await db.evidenceFile.update({ where: { id: evidenceId }, data: { deletedAt: new Date() } });
-  await storage.delete(row.file.storagePath).catch(() => undefined);
+  try {
+    await storage.delete(row.file.storagePath);
+  } catch (err) {
+    // The row is already soft-deleted, so the vault is correct either way; the object is now an
+    // orphan that only a log can point housekeeping at.
+    logger.warn({ err, evidenceId, storagePath: row.file.storagePath }, 'evidence.object_delete_failed');
+  }
   await sys(db, row.disputeId, SYS.evidenceRemoved(String(viewer), row.file.fileName), false);
   await writeAudit(db, {
     disputeId: row.disputeId,

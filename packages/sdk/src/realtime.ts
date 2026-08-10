@@ -50,8 +50,8 @@ export class RealtimeClient {
       try {
         this.socket.onclose = null;
         this.socket.close();
-      } catch {
-        /* ignore */
+      } catch (err) {
+        this.opts.onError?.(err);
       }
       this.socket = null;
     }
@@ -75,18 +75,22 @@ export class RealtimeClient {
       let frame: RealtimeEvent;
       try {
         frame = JSON.parse(String(raw.data));
-      } catch {
+      } catch (err) {
+        this.opts.onError?.(err);
         return;
       }
-      if (!frame?.event) return;
+      if (!frame?.event) {
+        this.opts.onError?.(new Error('Realtime frame had no event name'));
+        return;
+      }
 
       if (frame.disputeId && typeof frame.seq === 'number') {
         const seen = this.lastSeq.get(frame.disputeId) ?? -1;
         if (frame.seq <= seen) return;
         this.lastSeq.set(frame.disputeId, frame.seq);
       }
-      for (const h of this.handlers.get(frame.event) ?? []) h(frame);
-      for (const h of this.handlers.get('*') ?? []) h(frame);
+      this.dispatch(this.handlers.get(frame.event), frame);
+      this.dispatch(this.handlers.get('*'), frame);
     };
 
     socket.onerror = (err: Event) => this.opts.onError?.(err);
@@ -101,6 +105,20 @@ export class RealtimeClient {
       this.attempts += 1;
       this.reconnectTimer = setTimeout(() => this.connect(), delay);
     };
+  }
+
+  /**
+   * One throwing subscriber must not stop the remaining subscribers from seeing the frame, and its
+   * error must not vanish into the socket's message callback where nothing can catch it.
+   */
+  private dispatch(handlers: Set<Handler> | undefined, frame: RealtimeEvent): void {
+    for (const handler of handlers ?? []) {
+      try {
+        handler(frame);
+      } catch (err) {
+        this.opts.onError?.(err);
+      }
+    }
   }
 
   private send(payload: unknown): void {
@@ -137,8 +155,8 @@ export class RealtimeClient {
       try {
         this.socket.onclose = null;
         this.socket.close();
-      } catch {
-        /* ignore */
+      } catch (err) {
+        this.opts.onError?.(err);
       }
       this.socket = null;
     }

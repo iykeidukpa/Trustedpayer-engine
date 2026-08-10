@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { backoffMs } from '@trustedpayer/shared';
 import { prisma, type Db } from '../db.js';
 import { env } from '../env.js';
+import { logger } from '../logger.js';
 import { deliverDueWebhooks } from './webhooks.service.js';
 
 /**
@@ -89,6 +90,7 @@ export async function runDueJobs(max = 50): Promise<number> {
     const handler = handlers.get(job.kind);
     processed++;
     if (!handler) {
+      logger.error({ jobId: job.id, kind: job.kind }, 'scheduler.job_no_handler');
       await prisma.job.update({
         where: { id: job.id },
         data: { status: 'failed', lastError: `No handler registered for kind "${job.kind}"` },
@@ -101,10 +103,17 @@ export async function runDueJobs(max = 50): Promise<number> {
     } catch (err) {
       const attempts = job.attempts + 1;
       const message = err instanceof Error ? err.message : String(err);
+      // The DB row keeps the message, but only a log keeps the stack — an SLA that silently
+      // exhausts its retries is exactly the failure mode the DB-backed scheduler exists to prevent.
+      const exhausted = attempts >= MAX_ATTEMPTS;
+      logger[exhausted ? 'error' : 'warn'](
+        { err, jobId: job.id, kind: job.kind, attempts, exhausted },
+        'scheduler.job_failed',
+      );
       await prisma.job.update({
         where: { id: job.id },
         data:
-          attempts >= MAX_ATTEMPTS
+          exhausted
             ? { status: 'failed', attempts, lastError: message, lockedBy: null }
             : {
                 status: 'pending',
@@ -142,7 +151,8 @@ export function startScheduler(log: { info: (o: unknown, m?: string) => void; er
       const hooks = await deliverDueWebhooks();
       if (jobs || hooks) log.info({ jobs, webhooks: hooks }, 'scheduler.tick');
     } catch (err) {
-      log.error({ err: (err as Error).message }, 'scheduler.tick_failed');
+      // Log the error object, not just its message: the stack is what identifies which sweep broke.
+      log.error({ err }, 'scheduler.tick_failed');
     } finally {
       ticking = false;
     }

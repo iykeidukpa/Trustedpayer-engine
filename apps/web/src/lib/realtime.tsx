@@ -34,6 +34,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       url: wsUrl,
       onOpen: () => setConnected(true),
       onClose: () => setConnected(false),
+      // Socket and subscriber failures would otherwise be dropped by the SDK's default no-op.
+      onError: (err) => console.warn('Realtime error.', err),
     });
     setClient(next);
 

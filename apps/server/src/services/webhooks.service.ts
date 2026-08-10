@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { backoffMs, type WebhookEvent } from '@trustedpayer/shared';
 import { prisma, type Db } from '../db.js';
 import { env } from '../env.js';
+import { logger } from '../logger.js';
 
 /**
  * `t=<unix>,v1=<hex>` over `${timestamp}.${body}` — the same construction Stripe uses, so
@@ -100,7 +101,16 @@ export async function deliverDueWebhooks(limit = 25, db: Db = prisma): Promise<n
         await failDelivery(db, delivery.id, attempts, res.status, text, `HTTP ${res.status}`);
       }
     } catch (err) {
-      await failDelivery(db, delivery.id, attempts, null, null, (err as Error).message);
+      // Bookkeeping for one delivery must not abort the rest of the batch, so its own failure is
+      // caught and reported instead of escaping into the scheduler tick.
+      try {
+        await failDelivery(db, delivery.id, attempts, null, null, (err as Error).message);
+      } catch (bookkeepingErr) {
+        logger.error(
+          { err: bookkeepingErr, cause: err, deliveryId: delivery.id },
+          'webhook.delivery_state_not_recorded',
+        );
+      }
     } finally {
       clearTimeout(timer);
     }
@@ -117,6 +127,10 @@ async function failDelivery(
   error: string,
 ): Promise<void> {
   const exhausted = attempts >= env.WEBHOOK_MAX_ATTEMPTS;
+  logger[exhausted ? 'error' : 'warn'](
+    { deliveryId: id, attempts, status, error, exhausted },
+    'webhook.delivery_failed',
+  );
   await db.webhookDelivery.update({
     where: { id },
     data: {

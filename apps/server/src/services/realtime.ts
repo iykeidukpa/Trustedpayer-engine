@@ -1,5 +1,6 @@
 import type { WebSocket } from 'ws';
 import { prisma } from '../db.js';
+import { logger } from '../logger.js';
 
 export type ViewerRole = 'buyer' | 'seller' | 'admin';
 
@@ -56,6 +57,18 @@ export function unregisterClient(clientId: string): void {
 
 export const connectionCount = (): number => clientsById.size;
 
+/**
+ * A send on a socket that died between the readyState check and the write throws. Isolate it so one
+ * broken subscriber cannot abort the fan-out for everyone else in the room.
+ */
+function sendTo(client: RealtimeClient, frame: string, event: string): void {
+  try {
+    client.socket.send(frame);
+  } catch (err) {
+    logger.warn({ err, clientId: client.id, event }, 'realtime.send_failed');
+  }
+}
+
 function nextSeq(disputeId: string): number {
   const n = (seqByDispute.get(disputeId) ?? 0) + 1;
   seqByDispute.set(disputeId, n);
@@ -90,7 +103,7 @@ export function publish<T>({ disputeId, event, payloadFor }: PublishOptions<T>):
       byRole.set(role, data === null ? null : JSON.stringify({ event, disputeId, seq, at, data }));
     }
     const frame = byRole.get(role);
-    if (frame) client.socket.send(frame);
+    if (frame) sendTo(client, frame, event);
   }
 }
 
@@ -103,7 +116,7 @@ export function publishAll<T>(disputeId: string, event: string, data: T): void {
 export function publishToUser<T>(userId: string, event: string, data: T): void {
   const frame = JSON.stringify({ event, disputeId: null, seq: 0, at: new Date().toISOString(), data });
   for (const client of clientsById.values()) {
-    if (client.userId === userId && client.socket.readyState === 1) client.socket.send(frame);
+    if (client.userId === userId && client.socket.readyState === 1) sendTo(client, frame, event);
   }
 }
 

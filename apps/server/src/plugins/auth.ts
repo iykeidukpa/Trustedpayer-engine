@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
 import jwt from 'jsonwebtoken';
-import { AppError, type Role } from '@trustedpayer/shared';
+import { AppError, isAppError, type Role } from '@trustedpayer/shared';
 import { prisma } from '../db.js';
 import { env } from '../env.js';
 
@@ -101,7 +101,12 @@ export const authPlugin = fp(async (app: FastifyInstance) => {
     if (!token) return;
     try {
       req.user = await resolveBearer(token);
-    } catch {
+    } catch (err) {
+      // A rejected token legitimately means "treat this caller as anonymous". Anything else (the
+      // database being unreachable, for example) must not be laundered into an anonymous request:
+      // that would silently downgrade the response instead of reporting the failure.
+      if (!isAppError(err)) throw err;
+      req.log.debug({ code: err.code }, 'auth.optional_rejected');
       req.user = undefined;
     }
   });
